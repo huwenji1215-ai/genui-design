@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GenUI 组件范式 · 设计规范</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: oklch(11% 0.01 260);
+    --bg-2: oklch(15% 0.012 260);
+    --bg-3: oklch(19% 0.012 260);
+    --bg-4: oklch(23% 0.012 260);
+    --border: oklch(30% 0.015 260);
+    --border-soft: oklch(25% 0.012 260);
+    --text: oklch(90% 0.008 260);
+    --text-soft: oklch(65% 0.008 260);
+    --text-muted: oklch(45% 0.008 260);
+    --amber: oklch(78% 0.16 62);
+    --amber-dim: oklch(55% 0.12 62);
+    --amber-bg: oklch(20% 0.04 62);
+    --green: oklch(72% 0.15 155);
+    --green-dim: oklch(50% 0.1 155);
+    --green-bg: oklch(17% 0.04 155);
+    --blue: oklch(68% 0.15 255);
+    --blue-dim: oklch(48% 0.1 255);
+    --blue-bg: oklch(17% 0.04 255);
+    --red: oklch(65% 0.18 22);
+    --red-dim: oklch(48% 0.12 22);
+    --red-bg: oklch(17% 0.05 22);
+    --purple: oklch(68% 0.16 295);
+    --purple-bg: oklch(17% 0.04 295);
+    --ai-bubble: oklch(17% 0.015 260);
+    --user-bubble: oklch(22% 0.05 255);
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Noto Sans SC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--bg-2);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid var(--border-soft); margin-bottom: 16px; }
+  .sidebar-logo { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); }
+  .sidebar-title { font-size: 16px; font-weight: 700; color: var(--text); margin-top: 6px; }
+  .sidebar-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .sidebar-section { padding: 6px 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-top: 12px; margin-bottom: 4px; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px;
+    font-size: 12.5px;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .sidebar-item:hover { background: var(--bg-3); color: var(--text); }
+  .sidebar-item.active { background: var(--amber-bg); color: var(--amber); border-left-color: var(--amber); }
+  .si-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.7; }
+
+  /* ── MAIN ── */
+  .main { padding: 48px 56px 96px; max-width: 900px; }
+
+  /* ── PAGE HEADER ── */
+  .page-header { margin-bottom: 56px; }
+  .page-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+  .page-title { font-size: 32px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .page-desc { font-size: 13.5px; color: var(--text-soft); margin-top: 12px; max-width: 600px; line-height: 1.8; }
+
+  /* ── COMPONENT SECTION ── */
+  .comp-section { margin-bottom: 72px; scroll-margin-top: 32px; }
+  .comp-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border-soft); }
+  .comp-num { font-size: 11px; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; margin-top: 3px; letter-spacing: 0.05em; }
+  .comp-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  .comp-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .comp-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; margin-top: 8px; }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+  /* ── CONTRACT TABLE ── */
+  .contract { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 24px; overflow: hidden; }
+  .contract-head { padding: 10px 16px; background: var(--bg-3); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .contract-row { display: grid; grid-template-columns: 110px 1fr; gap: 0; border-top: 1px solid var(--border-soft); }
+  .cr-key { padding: 9px 16px; font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-3); font-family: var(--mono); }
+  .cr-val { padding: 9px 16px; font-size: 12px; color: var(--text-soft); font-family: var(--mono); line-height: 1.6; }
+  .cr-val .highlight { color: var(--amber); }
+  .cr-val .type-green { color: var(--green); }
+  .cr-val .type-blue { color: var(--blue); }
+  .cr-val .type-red { color: var(--red); }
+
+  /* ── DEMO CHAT ── */
+  .demo-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+  .chat-frame {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .chat-topbar {
+    padding: 10px 16px;
+    background: var(--bg-3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .chat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chat-dot.red { background: #ff5f57; }
+  .chat-dot.yellow { background: #febc2e; }
+  .chat-dot.green { background: #28c840; }
+  .chat-body { padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* bubbles */
+  .bubble { display: flex; gap: 10px; align-items: flex-start; }
+  .bubble.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0;
+  }
+  .avatar.ai { background: var(--amber-bg); color: var(--amber); font-weight: 700; font-size: 10px; }
+  .avatar.user { background: var(--blue-bg); color: var(--blue); }
+  .msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.65;
+    max-width: 72%;
+  }
+  .msg.ai { background: var(--ai-bubble); color: var(--text-soft); border: 1px solid var(--border-soft); }
+  .msg.user { background: var(--user-bubble); color: var(--text); border: 1px solid var(--border); }
+
+  /* ── GENUI COMPONENTS ── */
+
+  /* C1: Choice Card */
+  .genui-wrap { margin: 4px 0 4px 38px; }
+  .genui-frame {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12.5px;
+  }
+  .genui-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 10px;
+  }
+  .genui-tag::before { content: '⬡'; font-size: 8px; }
+  .genui-question { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+
+  .choice-list { display: flex; flex-direction: column; gap: 7px; }
+  .choice-item {
+    background: var(--bg-4);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .choice-item:hover { border-color: var(--amber-dim); background: var(--amber-bg); }
+  .choice-item.selected { border-color: var(--amber); background: var(--amber-bg); }
+  .choice-radio {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .choice-item.selected .choice-radio { border-color: var(--amber); background: var(--amber); }
+  .choice-item.selected .choice-radio::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--bg); }
+  .choice-content { flex: 1; }
+  .choice-label { font-size: 13px; font-weight: 600; color: var(--text); }
+  .choice-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .choice-badge { margin-left: auto; flex-shrink: 0; }
+
+  .genui-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    padding: 7px 16px; border-radius: 5px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s; font-family: inherit;
+  }
+  .btn-primary { background: var(--amber); color: oklch(15% 0.02 62); }
+  .btn-primary:hover { background: var(--amber-dim); filter: brightness(1.2); }
+  .btn-ghost { background: transparent; color: var(--text-soft); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-4); color: var(--text); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-dim); }
+  .btn-danger:hover { background: var(--red); color: white; }
+  .btn-confirm { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-dim); }
+  .btn-confirm:hover { background: var(--green); color: oklch(12% 0.02 155); }
+
+  /* C2: Smart Form */
+  .form-grid { display: flex; flex-direction: column; gap: 10px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row.full { grid-template-columns: 1fr; }
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .field-label {
+    font-size: 10.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.06em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .field-label .ai-prefill { font-size: 9px; color: var(--amber); font-weight: 600; letter-spacing: 0; }
+  .field-input {
+    background: var(--bg-4); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 10px; border-radius: 5px;
+    font-size: 12px; font-family: inherit; outline: none;
+    transition: border-color 0.15s;
+  }
+  .field-input:focus { border-color: var(--amber-dim); }
+  .field-input.ai-filled { border-color: var(--amber-dim); background: var(--amber-bg); }
+  .field-select {
+    background: var(--bg-4); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 10px; border-radius: 5px;
+    font-size: 12px; font-family: inherit; outline: none; cursor: pointer;
+  }
+  .field-select.ai-filled { border-color: var(--amber-dim); background: var(--amber-bg); }
+  .field-hint { font-size: 10px; color: var(--text-muted); }
+  .field-hint.warning { color: var(--amber); }
+
+  .form-legend {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px; background: var(--amber-bg);
+    border: 1px solid var(--amber-dim); border-radius: 4px;
+    font-size: 11px; color: var(--amber); margin-bottom: 10px;
+  }
+
+  /* C3: Confirm Dialog */
+  .confirm-frame {
+    background: var(--bg-3);
+    border: 1px solid var(--red-dim);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .confirm-risk {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-dim);
+    border-radius: 5px;
+    margin-bottom: 12px;
+    font-size: 11.5px; color: var(--red); font-weight: 600;
+  }
+  .confirm-details { margin-bottom: 14px; }
+  .confirm-item {
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 12px;
+  }
+  .confirm-item:last-child { border-bottom: none; }
+  .ci-key { color: var(--text-muted); min-width: 80px; font-size: 11px; }
+  .ci-val { color: var(--text); font-weight: 500; }
+  .ci-val.danger { color: var(--red); }
+  .confirm-input-wrap { margin: 12px 0; }
+  .confirm-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+  .confirm-input {
+    width: 100%; background: var(--bg-4); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 5px;
+    font-size: 12px; font-family: var(--mono); outline: none;
+  }
+  .confirm-input:focus { border-color: var(--red-dim); }
+
+  /* C4: SQL Review */
+  .sql-frame { background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .sql-topbar {
+    padding: 8px 14px; background: var(--bg-4);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text-muted);
+  }
+  .sql-topbar .filename { color: var(--text-soft); font-family: var(--mono); font-size: 11px; }
+  .sql-topbar .spacer { flex: 1; }
+  .sql-action-btn {
+    padding: 3px 10px; border-radius: 3px; font-size: 10.5px; font-weight: 600;
+    cursor: pointer; border: none; font-family: inherit;
+    background: var(--bg-3); color: var(--text-soft); border: 1px solid var(--border);
+    transition: all 0.15s;
+  }
+  .sql-action-btn:hover { background: var(--bg-4); color: var(--text); }
+  .sql-editor {
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text-soft);
+    white-space: pre;
+    overflow-x: auto;
+    min-height: 120px;
+    outline: none;
+    position: relative;
+  }
+  .sql-kw { color: oklch(68% 0.16 295); }
+  .sql-fn { color: oklch(72% 0.14 195); }
+  .sql-str { color: oklch(72% 0.15 155); }
+  .sql-num { color: oklch(75% 0.15 62); }
+  .sql-comment { color: var(--text-muted); font-style: italic; }
+  .sql-highlight { background: oklch(78% 0.16 62 / 0.15); border-radius: 2px; }
+  .sql-change-new { background: oklch(72% 0.15 155 / 0.12); border-left: 2px solid var(--green); padding-left: 10px; display: block; }
+  .sql-change-del { background: oklch(65% 0.18 22 / 0.1); border-left: 2px solid var(--red); padding-left: 10px; display: block; text-decoration: line-through; opacity: 0.6; }
+  .sql-diff-legend {
+    padding: 8px 14px; border-top: 1px solid var(--border);
+    display: flex; gap: 16px; font-size: 10.5px; color: var(--text-muted);
+  }
+  .diff-add { color: var(--green); }
+  .diff-del { color: var(--red); }
+  .sql-stats {
+    padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg-4);
+    display: flex; gap: 20px; font-size: 11px; color: var(--text-muted);
+  }
+  .sql-stat-item strong { color: var(--amber); font-variant-numeric: tabular-nums; }
+  .sql-actions { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+  /* C5: Data Chart */
+  .chart-frame { background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .chart-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+  .chart-hint { font-size: 10.5px; color: var(--amber); }
+  .chart-body { padding: 16px; }
+  .chart-bars {
+    display: flex; align-items: flex-end; gap: 6px; height: 140px;
+    padding: 0 8px 0;
+    user-select: none;
+  }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+  .bar-wrap { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; flex: 1; }
+  .bar {
+    width: 100%; border-radius: 3px 3px 0 0;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .bar.selected { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .bar-label { font-size: 10px; color: var(--text-muted); text-align: center; }
+  .bar-val { font-size: 9.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; text-align: center; }
+  .chart-select-hint {
+    margin: 8px 16px 0;
+    padding: 7px 12px;
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-dim);
+    border-radius: 5px;
+    font-size: 11.5px; color: var(--amber);
+    display: none;
+  }
+  .chart-select-hint.visible { display: flex; align-items: center; gap: 8px; }
+  .chart-footer { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+  /* ── SPEC NOTES ── */
+  .spec-section { margin-top: 24px; }
+  .spec-title { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .spec-card {
+    background: var(--bg-2); border: 1px solid var(--border-soft);
+    border-radius: 5px; padding: 12px 14px;
+  }
+  .spec-card-title { font-size: 11px; font-weight: 700; color: var(--text-soft); margin-bottom: 6px; }
+  .spec-card-text { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+
+  /* ── SEPARATOR ── */
+  .sep { height: 1px; background: var(--border-soft); margin: 56px 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">GenUI · Design System</div>
+    <div class="sidebar-title">组件范式规范</div>
+    <div class="sidebar-sub">AI × Human-in-the-Loop</div>
+  </div>
+
+  <div class="sidebar-section">组件目录</div>
+  <div class="sidebar-item active" onclick="scrollTo('c1')">
+    <span class="si-dot"></span>C1 · 决策收敛卡片
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('c2')">
+    <span class="si-dot"></span>C2 · 结构化数据表单
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('c3')">
+    <span class="si-dot"></span>C3 · 权限二次确认
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('c4')">
+    <span class="si-dot"></span>C4 · SQL Review
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('c5')">
+    <span class="si-dot"></span>C5 · 图表框选问询
+  </div>
+
+  <div class="sidebar-section">设计原则</div>
+  <div class="sidebar-item" onclick="scrollTo('principles')">
+    <span class="si-dot"></span>语义契约规范
+  </div>
+
+  <div class="sidebar-section">设计系统</div>
+  <div class="sidebar-item" onclick="scrollTo('design-system')">
+    <span class="si-dot"></span>三层设计系统架构
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('layer1')">
+    <span class="si-dot"></span>L1 · 语义令牌
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('layer2')">
+    <span class="si-dot"></span>L2 · 交互模式
+  </div>
+  <div class="sidebar-item" onclick="scrollTo('layer3')">
+    <span class="si-dot"></span>L3 · 降级约定
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="page-header">
+    <div class="page-eyebrow">GenUI · Component Paradigm · 2026</div>
+    <div class="page-title">GenUI 组件范式</div>
+    <div class="page-desc">
+      每个组件是一个「任务闭环单元」——AI 决定何时渲染，用户完成交互，组件返回结构化结果给 AI。
+      以下是 5 个核心场景的组件规范，包含语义契约、降级规则和可交互 Demo。
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- C1: DECISION CONVERGENCE -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="c1">
+    <div class="comp-header">
+      <div class="comp-num">C1</div>
+      <div>
+        <div class="comp-title">DecisionCard · 决策收敛卡片</div>
+        <div class="comp-subtitle">AI 问题收敛和关键决策 · 给出用户选择项</div>
+        <span class="comp-badge badge-amber">高频 · 通用</span>
+      </div>
+    </div>
+
+    <!-- Contract -->
+    <div class="contract">
+      <div class="contract-head">语义契约 Semantic Contract</div>
+      <div class="contract-row">
+        <div class="cr-key">触发条件</div>
+        <div class="cr-val">AI 遇到 <span class="highlight">多个同等有效的执行方向</span>，无法自主决策；或任务结果差异显著，需人工选择策略</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">AI 输入</div>
+        <div class="cr-val">
+          question: <span class="type-green">string</span> · 决策问题描述<br>
+          options: <span class="type-green">Array&lt;{id, label, desc, recommended?, risk_level?}&gt;</span><br>
+          allow_multi: <span class="type-blue">boolean</span> · 是否允许多选（默认 false）
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">组件输出</div>
+        <div class="cr-val">
+          selected: <span class="type-green">string | string[]</span> · 选中项 id<br>
+          confirmed: <span class="type-blue">boolean</span><br>
+          skipped: <span class="type-blue">boolean</span> · 用户跳过让 AI 决定
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">使用限制</div>
+        <div class="cr-val">选项数量 2-5 个；超过 5 个改用搜索选择器；不可用于不可逆操作（改用 C3）</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">降级规则</div>
+        <div class="cr-val">options 为空 → 显示文字提示「AI 无法生成选项，请直接输入你的决策」</div>
+      </div>
+    </div>
+
+    <!-- Demo -->
+    <div class="demo-label">交互 Demo（可点击）</div>
+    <div class="chat-frame">
+      <div class="chat-topbar">
+        <div class="chat-dot red"></div>
+        <div class="chat-dot yellow"></div>
+        <div class="chat-dot green"></div>
+        <span style="margin-left:6px;">AI Agent · 数据分析助手</span>
+      </div>
+      <div class="chat-body">
+        <div class="bubble">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai">我需要生成上月华南区的销售报告，但发现你有两套数据源，结果差异约 12%。请告诉我应该以哪套为准？</div>
+        </div>
+
+        <!-- GenUI: DecisionCard -->
+        <div class="genui-wrap">
+          <div class="genui-frame">
+            <div class="genui-tag">GenUI · DecisionCard</div>
+            <div class="genui-question">选择数据源以继续生成报告</div>
+            <div class="choice-list" id="c1-choices">
+              <div class="choice-item" onclick="selectChoice('c1', 0)">
+                <div class="choice-radio"></div>
+                <div class="choice-content">
+                  <div class="choice-label">CRM 系统数据</div>
+                  <div class="choice-desc">最后更新 2026-03-31 · 含退款处理后净收入 · 732 条记录</div>
+                </div>
+                <div class="choice-badge"><span class="comp-badge badge-green">推荐</span></div>
+              </div>
+              <div class="choice-item" onclick="selectChoice('c1', 1)">
+                <div class="choice-radio"></div>
+                <div class="choice-content">
+                  <div class="choice-label">财务系统数据</div>
+                  <div class="choice-desc">最后更新 2026-04-02 · 含跨月结算 · 已对账 · 719 条记录</div>
+                </div>
+                <div class="choice-badge"><span class="comp-badge badge-blue">已对账</span></div>
+              </div>
+              <div class="choice-item" onclick="selectChoice('c1', 2)">
+                <div class="choice-radio"></div>
+                <div class="choice-content">
+                  <div class="choice-label">两套数据都生成，报告中对比展示</div>
+                  <div class="choice-desc">报告会包含差异分析，供你最终判断</div>
+                </div>
+              </div>
+            </div>
+            <div class="genui-actions">
+              <button class="btn btn-primary" onclick="confirmC1()">确认选择</button>
+              <button class="btn btn-ghost" onclick="skipC1()">让 AI 决定</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble" id="c1-response" style="display:none;">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai" id="c1-response-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spec Notes -->
+    <div class="spec-section">
+      <div class="spec-title">设计规范要点</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">推荐项标注原则</div>
+          <div class="spec-card-text">AI 可标注推荐项，但不能只给一个选项（那是 C3 确认场景）。推荐标注用于降低用户认知负担，不是引导操纵。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">「让 AI 决定」出口</div>
+          <div class="spec-card-text">每个 DecisionCard 必须有跳过出口，用户不必强制做决策。AI 接收 skipped:true 后使用其推荐项继续执行。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- C2: STRUCTURED FORM -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="c2">
+    <div class="comp-header">
+      <div class="comp-num">C2</div>
+      <div>
+        <div class="comp-title">SmartForm · 结构化数据表单</div>
+        <div class="comp-subtitle">AI 预填 + 人工校验 · 结构化信息收集</div>
+        <span class="comp-badge badge-blue">数据密集型</span>
+      </div>
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">语义契约 Semantic Contract</div>
+      <div class="contract-row">
+        <div class="cr-key">触发条件</div>
+        <div class="cr-val">任务需要收集 <span class="highlight">3 个以上结构化字段</span>，或字段间存在依赖关系，对话方式收集效率低</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">AI 输入</div>
+        <div class="cr-val">
+          fields: <span class="type-green">Array&lt;{id, label, type, prefill?, required, hint?}&gt;</span><br>
+          prefilled_count: <span class="type-blue">number</span> · AI 已预填字段数<br>
+          purpose: <span class="type-green">string</span> · 表单用途说明
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">组件输出</div>
+        <div class="cr-val">
+          data: <span class="type-green">Record&lt;field_id, value&gt;</span><br>
+          modified_fields: <span class="type-green">string[]</span> · 用户修改了哪些 AI 预填项<br>
+          submitted: <span class="type-blue">boolean</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">降级规则</div>
+        <div class="cr-val">AI 预填置信度低的字段显示为空 + 橙色提示；字段数 &gt; 10 分步骤展示</div>
+      </div>
+    </div>
+
+    <div class="demo-label">交互 Demo（AI 已预填部分字段）</div>
+    <div class="chat-frame">
+      <div class="chat-topbar">
+        <div class="chat-dot red"></div><div class="chat-dot yellow"></div><div class="chat-dot green"></div>
+        <span style="margin-left:6px;">AI Agent · 合同生成助手</span>
+      </div>
+      <div class="chat-body">
+        <div class="bubble user">
+          <div class="avatar user">我</div>
+          <div class="msg user">帮我起草一份和新加坡供应商的采购合同</div>
+        </div>
+        <div class="bubble">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai">我从你的 CRM 和邮件中找到了部分信息并已预填，请补充剩余字段后我继续生成合同。</div>
+        </div>
+
+        <!-- GenUI: SmartForm -->
+        <div class="genui-wrap">
+          <div class="genui-frame">
+            <div class="genui-tag">GenUI · SmartForm</div>
+            <div class="form-legend">
+              ⚡ AI 已从上下文自动填充 4 项，请检查并补充剩余内容
+            </div>
+            <div class="form-grid">
+              <div class="form-row">
+                <div class="form-field">
+                  <div class="field-label">供应商全称 <span class="ai-prefill">AI 已填</span></div>
+                  <input class="field-input ai-filled" value="Meridian Tech Solutions Pte. Ltd." />
+                </div>
+                <div class="form-field">
+                  <div class="field-label">供应商国家/地区 <span class="ai-prefill">AI 已填</span></div>
+                  <input class="field-input ai-filled" value="新加坡" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <div class="field-label">采购金额（USD）<span style="color:var(--red);margin-left:2px;">*</span></div>
+                  <input class="field-input" placeholder="请输入金额，如 48000" />
+                  <div class="field-hint warning">⚠ AI 未能从上下文推断，请手动填写</div>
+                </div>
+                <div class="form-field">
+                  <div class="field-label">付款方式 <span class="ai-prefill">AI 已填</span></div>
+                  <select class="field-select ai-filled">
+                    <option>T/T 电汇（30 天账期）</option>
+                    <option>信用证 L/C</option>
+                    <option>预付款</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row full">
+                <div class="form-field">
+                  <div class="field-label">采购物品描述 <span style="color:var(--red);margin-left:2px;">*</span></div>
+                  <input class="field-input" placeholder="请描述采购物品，如：工业传感器 Model X-200，共 120 件" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <div class="field-label">交货日期 <span class="ai-prefill">AI 已填</span></div>
+                  <input class="field-input ai-filled" value="2026-06-30" type="text" />
+                </div>
+                <div class="form-field">
+                  <div class="field-label">违约金条款</div>
+                  <select class="field-select">
+                    <option>标准条款（每日 0.1%）</option>
+                    <option>宽松条款（每日 0.05%）</option>
+                    <option>严格条款（每日 0.2%）</option>
+                    <option>无违约金</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="genui-actions" style="margin-top:14px;">
+              <button class="btn btn-primary">确认并生成合同</button>
+              <button class="btn btn-ghost">保存草稿</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">设计规范要点</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">AI 预填字段的视觉区分</div>
+          <div class="spec-card-text">AI 预填项用 amber 底色区分，让用户一眼识别哪些需要人工复核。用户修改后恢复为普通样式，modified_fields 记录变更。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">低置信度字段必须留空</div>
+          <div class="spec-card-text">AI 不确定的字段不可强行预填，应留空 + 橙色警示，避免用户因视觉信任惯性忽略错误值。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- C3: PERMISSION CONFIRM -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="c3">
+    <div class="comp-header">
+      <div class="comp-num">C3</div>
+      <div>
+        <div class="comp-title">RiskConfirm · 权限 & 高风险二次确认</div>
+        <div class="comp-subtitle">权限获取 / 登录授权 / 不可逆操作执行前确认</div>
+        <span class="comp-badge badge-red">高风险 · 必须介入</span>
+      </div>
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">语义契约 Semantic Contract</div>
+      <div class="contract-row">
+        <div class="cr-key">触发条件</div>
+        <div class="cr-val"><span class="highlight">不可逆操作</span>（删除/授权/外发数据/转账），或 AI 需要获取新系统权限时，必须强制暂停</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">AI 输入</div>
+        <div class="cr-val">
+          action: <span class="type-green">string</span> · 将要执行的操作描述<br>
+          risk_level: <span class="type-red">'critical' | 'high' | 'medium'</span><br>
+          scope: <span class="type-green">string[]</span> · 影响范围列表<br>
+          requires_typing: <span class="type-blue">boolean</span> · 是否需要输入确认词
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">组件输出</div>
+        <div class="cr-val">
+          confirmed: <span class="type-blue">boolean</span><br>
+          rejected: <span class="type-blue">boolean</span><br>
+          rejection_reason?: <span class="type-green">string</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">强制规则</div>
+        <div class="cr-val">risk_level = critical 时，组件不可跳过，不提供「让 AI 决定」选项。AI 不可绕过此组件直接执行。</div>
+      </div>
+    </div>
+
+    <div class="demo-label">交互 Demo · Critical 级别（需输入确认词）</div>
+    <div class="chat-frame">
+      <div class="chat-topbar">
+        <div class="chat-dot red"></div><div class="chat-dot yellow"></div><div class="chat-dot green"></div>
+        <span style="margin-left:6px;">AI Agent · 数据库管理助手</span>
+      </div>
+      <div class="chat-body">
+        <div class="bubble user">
+          <div class="avatar user">我</div>
+          <div class="msg user">把 prod_orders 表里 2024 年以前的历史订单数据全部清理掉</div>
+        </div>
+        <div class="bubble">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai">我已生成清理 SQL。这是一个不可逆的删除操作，执行前需要你确认以下内容。</div>
+        </div>
+
+        <!-- GenUI: RiskConfirm -->
+        <div class="genui-wrap">
+          <div class="confirm-frame">
+            <div class="genui-tag" style="color:var(--red);">GenUI · RiskConfirm · CRITICAL</div>
+            <div class="confirm-risk">
+              🚨 不可逆操作 · 无法撤销 · 请仔细核对后再确认
+            </div>
+            <div class="confirm-details">
+              <div class="confirm-item">
+                <span class="ci-key">执行操作</span>
+                <span class="ci-val danger">永久删除数据库记录</span>
+              </div>
+              <div class="confirm-item">
+                <span class="ci-key">目标表</span>
+                <span class="ci-val" style="font-family:var(--mono);">prod_orders（生产库）</span>
+              </div>
+              <div class="confirm-item">
+                <span class="ci-key">影响范围</span>
+                <span class="ci-val danger">预计删除 <strong>2,847,291</strong> 条记录</span>
+              </div>
+              <div class="confirm-item">
+                <span class="ci-key">时间范围</span>
+                <span class="ci-val">2024-01-01 之前的所有订单</span>
+              </div>
+              <div class="confirm-item">
+                <span class="ci-key">是否可撤</span>
+                <span class="ci-val danger">❌ 不可撤销（建议先备份）</span>
+              </div>
+            </div>
+            <div class="confirm-input-wrap">
+              <div class="confirm-label">请输入 <strong style="color:var(--red);font-family:var(--mono);">DELETE CONFIRM</strong> 以继续：</div>
+              <input class="confirm-input" id="c3-input" placeholder="输入确认词..." oninput="checkConfirm()" />
+            </div>
+            <div class="genui-actions">
+              <button class="btn btn-danger" id="c3-confirm-btn" disabled onclick="executeDelete()">确认删除</button>
+              <button class="btn btn-ghost" onclick="cancelDelete()">取消，我再想想</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble" id="c3-response" style="display:none;">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai" id="c3-response-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">设计规范要点</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">确认词机制的适用边界</div>
+          <div class="spec-card-text">仅 critical 级别且影响数据量 &gt; 10 万条，或涉及生产环境的删除/清空操作时，才启用输入确认词。中度风险用点击按钮即可，避免过度摩擦。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">影响范围必须量化</div>
+          <div class="spec-card-text">AI 执行前必须先计算影响范围并展示（SELECT COUNT 先于 DELETE 执行），不允许只说「将删除部分数据」这类模糊表述。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- C4: SQL REVIEW -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="c4">
+    <div class="comp-header">
+      <div class="comp-num">C4</div>
+      <div>
+        <div class="comp-title">CodeReview · SQL 生成审核</div>
+        <div class="comp-subtitle">SQL 生成/修改完成后 · 请求用户 Review 并批准执行</div>
+        <span class="comp-badge badge-purple">代码类 · 可扩展至 API / Shell</span>
+      </div>
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">语义契约 Semantic Contract</div>
+      <div class="contract-row">
+        <div class="cr-key">触发条件</div>
+        <div class="cr-val">AI 生成或修改了 <span class="highlight">可执行代码/SQL/命令</span>，在执行前必须展示给用户审核</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">AI 输入</div>
+        <div class="cr-val">
+          sql: <span class="type-green">string</span> · 生成的 SQL 内容<br>
+          diff?: <span class="type-green">{added: string[], removed: string[]}</span> · 如果是修改，展示变更 diff<br>
+          estimated_rows: <span class="type-blue">number</span> · 预计影响行数<br>
+          exec_time_ms?: <span class="type-blue">number</span> · 预计执行时间
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">组件输出</div>
+        <div class="cr-val">
+          approved: <span class="type-blue">boolean</span><br>
+          modified_sql?: <span class="type-green">string</span> · 用户在 Review 中修改了 SQL<br>
+          feedback?: <span class="type-green">string</span> · 用户的修改意见
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">强制规则</div>
+        <div class="cr-val">涉及 UPDATE / DELETE / DROP / INSERT 的 SQL，必须经过此组件，不可静默执行</div>
+      </div>
+    </div>
+
+    <div class="demo-label">交互 Demo · 带 Diff 的 SQL 修改 Review</div>
+    <div class="chat-frame">
+      <div class="chat-topbar">
+        <div class="chat-dot red"></div><div class="chat-dot yellow"></div><div class="chat-dot green"></div>
+        <span style="margin-left:6px;">AI Agent · 数据分析助手</span>
+      </div>
+      <div class="chat-body">
+        <div class="bubble user">
+          <div class="avatar user">我</div>
+          <div class="msg user">把上周的查询改一下，只看华南区，排除退款订单</div>
+        </div>
+        <div class="bubble">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai">我已修改 SQL，新增了华南区过滤和退款排除条件，请 Review 后执行。</div>
+        </div>
+
+        <!-- GenUI: CodeReview -->
+        <div class="genui-wrap">
+          <div class="sql-frame">
+            <div class="sql-topbar">
+              <span class="filename">query_sales_report.sql</span>
+              <span class="spacer"></span>
+              <button class="sql-action-btn">复制</button>
+              <button class="sql-action-btn" onclick="toggleEdit()">编辑</button>
+            </div>
+            <div class="sql-editor" id="sql-display"><span class="sql-kw">SELECT</span>
+  o.order_id,
+  o.customer_id,
+  <span class="sql-fn">SUM</span>(o.amount) <span class="sql-kw">AS</span> total_amount,
+  <span class="sql-fn">COUNT</span>(o.order_id) <span class="sql-kw">AS</span> order_count
+<span class="sql-kw">FROM</span> orders o
+<span class="sql-kw">LEFT JOIN</span> customers c <span class="sql-kw">ON</span> o.customer_id = c.id
+<span class="sql-kw">WHERE</span>
+  o.created_at <span class="sql-kw">BETWEEN</span> <span class="sql-str">'2026-03-24'</span> <span class="sql-kw">AND</span> <span class="sql-str">'2026-03-30'</span>
+<span class="sql-change-new">  <span class="sql-kw">AND</span> c.region = <span class="sql-str">'华南'</span>               <span class="sql-comment">-- ✚ AI 新增：华南区过滤</span></span>
+<span class="sql-change-del">  <span class="sql-comment">-- AND o.status != 'refunded'    -- 原始版本（已移除）</span></span>
+<span class="sql-change-new">  <span class="sql-kw">AND</span> o.status <span class="sql-kw">NOT IN</span> (<span class="sql-str">'refunded'</span>, <span class="sql-str">'partial_refund'</span>)  <span class="sql-comment">-- ✚ AI 新增：排除全部退款</span></span>
+<span class="sql-kw">GROUP BY</span> o.order_id, o.customer_id
+<span class="sql-kw">ORDER BY</span> total_amount <span class="sql-kw">DESC</span>
+<span class="sql-kw">LIMIT</span> <span class="sql-num">1000</span>;</div>
+            <div class="sql-diff-legend">
+              <span class="diff-add">✚ 新增 2 行</span>
+              <span class="diff-del">✖ 移除 1 行</span>
+            </div>
+            <div class="sql-stats">
+              <div class="sql-stat-item">预计影响：<strong>约 3,200 行</strong></div>
+              <div class="sql-stat-item">执行耗时：<strong>~0.8s</strong></div>
+              <div class="sql-stat-item">操作类型：<strong style="color:var(--blue);">SELECT（只读）</strong></div>
+            </div>
+            <div class="sql-actions">
+              <button class="btn btn-confirm" onclick="approveSQL()">批准执行</button>
+              <button class="btn btn-ghost" onclick="requestChange()">需要修改</button>
+              <button class="btn btn-ghost" style="margin-left:auto;" onclick="rejectSQL()">拒绝</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble" id="c4-response" style="display:none;">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai" id="c4-response-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">设计规范要点</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">Diff 视图优先于全量展示</div>
+          <div class="spec-card-text">修改类 SQL 必须展示 diff，让用户聚焦变更点，而非重新阅读全部代码。新增用绿色标注，删除用红色删除线，减少 Review 认知负担。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">执行代价预估前置展示</div>
+          <div class="spec-card-text">影响行数 + 执行时间 + 操作类型，这三项必须在用户批准前可见。用户看到「SELECT 只读」和「DELETE 1000 万行」时，决策逻辑完全不同。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- C5: CHART SELECTION -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="c5">
+    <div class="comp-header">
+      <div class="comp-num">C5</div>
+      <div>
+        <div class="comp-title">ChartInquiry · 图表框选问询</div>
+        <div class="comp-subtitle">数据图表展示 · 用户框选数据区间后触发再次问询</div>
+        <span class="comp-badge badge-green">数据探索 · 上下文关联</span>
+      </div>
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">语义契约 Semantic Contract</div>
+      <div class="contract-row">
+        <div class="cr-key">触发条件</div>
+        <div class="cr-val">AI 返回的结果包含 <span class="highlight">可视化数据</span>，且数据具备可进一步探索的价值（趋势异常、局部数据等）</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">AI 输入</div>
+        <div class="cr-val">
+          chart_type: <span class="type-green">'bar' | 'line' | 'scatter'</span><br>
+          data: <span class="type-green">Array&lt;{label, value, metadata?}&gt;</span><br>
+          x_label, y_label: <span class="type-green">string</span><br>
+          selection_hint?: <span class="type-green">string</span> · 引导用户关注的提示
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">组件输出</div>
+        <div class="cr-val">
+          selected_range: <span class="type-green">{start_label, end_label, values: number[]}</span><br>
+          inquiry: <span class="type-green">string</span> · 用户针对选中区域的提问<br>
+          action: <span class="type-green">'drill_down' | 'compare' | 'export' | 'ask'</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">降级规则</div>
+        <div class="cr-val">数据量 &gt; 500 点时自动聚合；图表渲染失败时降级为数据表格展示</div>
+      </div>
+    </div>
+
+    <div class="demo-label">交互 Demo · 点击柱子选中后触发问询</div>
+    <div class="chat-frame">
+      <div class="chat-topbar">
+        <div class="chat-dot red"></div><div class="chat-dot yellow"></div><div class="chat-dot green"></div>
+        <span style="margin-left:6px;">AI Agent · 数据分析助手</span>
+      </div>
+      <div class="chat-body">
+        <div class="bubble user">
+          <div class="avatar user">我</div>
+          <div class="msg user">给我看一下 Q1 各月的销售额趋势</div>
+        </div>
+        <div class="bubble">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai">以下是 Q1 各周销售数据。注意到 3 月第 2 周有明显下跌，可以点击感兴趣的数据区间进一步分析。</div>
+        </div>
+
+        <!-- GenUI: ChartInquiry -->
+        <div class="genui-wrap">
+          <div class="chart-frame">
+            <div class="chart-header">
+              <div class="chart-title">Q1 周销售额（万元）</div>
+              <div class="chart-hint">点击柱子选中 · 可多选</div>
+            </div>
+            <div class="chart-body">
+              <div class="chart-bars" id="chart-bars">
+                <!-- bars rendered by JS -->
+              </div>
+              <div style="display:flex; justify-content:space-between; padding: 0 8px; margin-top:6px;">
+                <span style="font-size:10px;color:var(--text-muted);">1月 W1</span>
+                <span style="font-size:10px;color:var(--text-muted);">3月 W4</span>
+              </div>
+            </div>
+            <div class="chart-select-hint" id="chart-hint">
+              <span>已选中 <strong id="chart-selected-count">0</strong> 个数据点</span>
+              <span style="margin-left:auto; color:var(--text-muted); font-size:10.5px;">均值: <strong id="chart-avg">—</strong> 万元</span>
+            </div>
+            <div class="chart-footer" id="chart-footer" style="display:none;">
+              <button class="btn btn-primary" onclick="drillDown()">深入分析选中区间</button>
+              <button class="btn btn-ghost" onclick="compareData()">与上季度对比</button>
+              <button class="btn btn-ghost" onclick="clearSelection()">清除选择</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble" id="c5-response" style="display:none;">
+          <div class="avatar ai">AI</div>
+          <div class="msg ai" id="c5-response-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">设计规范要点</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">选中行为的即时反馈</div>
+          <div class="spec-card-text">点击即高亮，底部 hint 实时更新选中数量和统计摘要，让用户有选择控制感。操作按钮在有选择时才出现，避免空状态按钮的迷惑性。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">AI 的异常点引导</div>
+          <div class="spec-card-text">AI 可在 selection_hint 中主动标注异常区间（如「3月W2 较前周下跌 23%」），引导用户关注，而不是让用户自己发现。主动引导 &gt; 被动等待。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PRINCIPLES -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="principles">
+    <div class="comp-header">
+      <div class="comp-num">⬡</div>
+      <div>
+        <div class="comp-title">GenUI 语义契约通用规范</div>
+        <div class="comp-subtitle">所有 GenUI 组件必须遵循的设计原则</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div class="spec-card" style="border-left:2px solid var(--amber);">
+        <div class="spec-card-title" style="color:var(--amber);">P1 · 任务闭环原则</div>
+        <div class="spec-card-text">每个组件独立处理一个交互任务，完成后销毁。不依赖页面全局状态，不假设旁边有其他组件配合。</div>
+      </div>
+      <div class="spec-card" style="border-left:2px solid var(--green);">
+        <div class="spec-card-title" style="color:var(--green);">P2 · 输出结构化原则</div>
+        <div class="spec-card-text">用户操作结果必须以结构化 JSON 返回给 AI，不是自由文本。AI 接收的是机器可解析的数据，而非需要再理解的语言。</div>
+      </div>
+      <div class="spec-card" style="border-left:2px solid var(--blue);">
+        <div class="spec-card-title" style="color:var(--blue);">P3 · 降级必选原则</div>
+        <div class="spec-card-text">每个组件必须定义 AI 传参异常时的降级方案。组件不可因参数缺失而崩溃，必须优雅降级到最简可用状态。</div>
+      </div>
+      <div class="spec-card" style="border-left:2px solid var(--red);">
+        <div class="spec-card-title" style="color:var(--red);">P4 · 风险等级强制原则</div>
+        <div class="spec-card-text">高风险操作不可绕过确认组件。AI 不允许在用户未通过 RiskConfirm 的情况下执行不可逆操作，这是架构层约束，不是 UI 层约束。</div>
+      </div>
+      <div class="spec-card" style="border-left:2px solid var(--purple);">
+        <div class="spec-card-title" style="color:var(--purple);">P5 · 出口必选原则</div>
+        <div class="spec-card-text">每个组件除主操作外，必须提供「取消/跳过/让 AI 决定」出口。用户永远有权拒绝 AI 的渲染请求，组件不可强制占据对话流。</div>
+      </div>
+      <div class="spec-card" style="border-left:2px solid var(--amber-dim);">
+        <div class="spec-card-title" style="color:var(--amber);">P6 · AI 来源标注原则</div>
+        <div class="spec-card-text">AI 预填的内容必须有视觉标注（amber 底色或 AI 角标），让用户明确区分哪些是 AI 猜的、哪些是自己输入的。信任建立在透明上。</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- DESIGN SYSTEM -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="design-system">
+    <div class="comp-header">
+      <div class="comp-num" style="color:var(--purple);">DS</div>
+      <div>
+        <div class="comp-title">GenUI 设计系统架构</div>
+        <div class="comp-subtitle">设计师需要抽什么？不需要抽什么？</div>
+        <span class="comp-badge badge-purple">系统设计 · 方法论</span>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:20px 24px;margin-bottom:28px;">
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.8;">
+        <span style="color:var(--amber);font-weight:700;">核心结论：</span>GenUI 的设计系统 ≠ 更大的原子组件集合。传统按钮/选择器是<strong style="color:var(--text);">渲染基础设施</strong>，GenUI 站在它上面，解决的是「<strong style="color:var(--amber);">AI 意图如何映射为可交互界面</strong>」这个更高层的问题。设计师的核心产出从「设计组件长什么样」转移到「定义 AI 输出和交互界面的映射关系」。
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="contract" style="margin-bottom:32px;">
+      <div class="contract-head">需要 vs 不需要 抽象</div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key" style="font-size:10px;color:var(--text-muted);">抽象层</div>
+        <div class="cr-val" style="color:var(--green);font-weight:700;">✅ 设计师需要</div>
+        <div class="cr-val" style="color:var(--red);font-weight:700;">❌ 不需要重做</div>
+      </div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key">语义令牌</div>
+        <div class="cr-val"><span class="highlight">intent / urgency / confidence</span></div>
+        <div class="cr-val" style="color:var(--text-muted);">不用重做颜色体系</div>
+      </div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key">交互模式</div>
+        <div class="cr-val"><span class="highlight">GenUI Pattern 库（本文档的 C1-C5）</span></div>
+        <div class="cr-val" style="color:var(--text-muted);">不用重做 Button / Input</div>
+      </div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key">降级规则</div>
+        <div class="cr-val"><span class="highlight">每个 Pattern 的 Fallback 约定</span></div>
+        <div class="cr-val" style="color:var(--text-muted);">—</div>
+      </div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key">Prompt 规范</div>
+        <div class="cr-val"><span class="highlight">AI 输出如何映射到哪个 Pattern</span></div>
+        <div class="cr-val" style="color:var(--text-muted);">不需要传统设计稿</div>
+      </div>
+      <div class="contract-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="cr-key">原子组件</div>
+        <div class="cr-val" style="color:var(--text-muted);">直接复用现有组件库</div>
+        <div class="cr-val" style="color:var(--red);">❌ 无需重建</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- LAYER 1: SEMANTIC TOKENS -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="layer1">
+    <div class="comp-header">
+      <div class="comp-num" style="color:var(--amber);">L1</div>
+      <div>
+        <div class="comp-title">语义令牌 · Semantic Tokens</div>
+        <div class="comp-subtitle">控制渲染策略，而不只是视觉属性</div>
+        <span class="comp-badge badge-amber">GenUI 独有</span>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin-bottom:20px;font-size:12.5px;color:var(--text-muted);line-height:1.8;">
+      传统 Token 管的是颜色、间距、字号等<strong style="color:var(--text);">视觉属性</strong>。GenUI 还需要定义<strong style="color:var(--amber);">语义属性</strong>——这些 Token 控制的不是颜色，而是渲染策略：AI 说「这个操作不可逆」，组件自动切换为 RiskConfirm 样式；AI 说「这只是建议」，自动降级为 inline 提示。
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">传统 Token vs GenUI 语义 Token</div>
+      <div class="contract-row">
+        <div class="cr-key">传统 Token</div>
+        <div class="cr-val" style="color:var(--text-muted);">color-primary · font-size-body · spacing-md · border-radius</div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">intent</div>
+        <div class="cr-val">
+          <span class="type-green">intent-confirm</span> · <span class="type-red">intent-abort</span> · <span style="color:var(--amber);">intent-warn</span>
+          <br><span style="font-size:11px;color:var(--text-muted);">控制：哪种 GenUI 组件被渲染</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">confidence</div>
+        <div class="cr-val">
+          <span class="type-green">high</span> · <span style="color:var(--amber);">medium</span> · <span class="type-red">low</span>
+          <br><span style="font-size:11px;color:var(--text-muted);">控制：AI 预填字段是否高亮显示</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">urgency</div>
+        <div class="cr-val">
+          <span class="type-red">blocking</span> · <span style="color:var(--amber);">non-blocking</span>
+          <br><span style="font-size:11px;color:var(--text-muted);">控制：组件是否中断对话流</span>
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">reversibility</div>
+        <div class="cr-val">
+          <span class="type-red">permanent</span> · <span class="type-green">recoverable</span>
+          <br><span style="font-size:11px;color:var(--text-muted);">控制：是否触发 RiskConfirm（C3）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">语义映射示例</div>
+      <div style="background:var(--bg-2);border:1px solid var(--border-soft);border-radius:6px;padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.9;">
+        <div style="color:var(--text-muted);">// AI 返回语义令牌</div>
+        <div><span style="color:var(--purple);">intent</span>: <span style="color:var(--red);">'abort'</span> + <span style="color:var(--purple);">reversibility</span>: <span style="color:var(--red);">'permanent'</span></div>
+        <div style="color:var(--amber);">→ 自动渲染 RiskConfirm (C3)，不需要设计师手动指定</div>
+        <br>
+        <div style="color:var(--text-muted);">// AI 返回语义令牌</div>
+        <div><span style="color:var(--purple);">intent</span>: <span style="color:var(--green);">'confirm'</span> + <span style="color:var(--purple);">confidence</span>: <span style="color:var(--amber);">'medium'</span></div>
+        <div style="color:var(--amber);">→ 自动渲染 SmartForm (C2)，AI 预填字段高亮</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- LAYER 2: INTERACTION PATTERNS -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="layer2">
+    <div class="comp-header">
+      <div class="comp-num" style="color:var(--green);">L2</div>
+      <div>
+        <div class="comp-title">交互模式 · Interaction Patterns</div>
+        <div class="comp-subtitle">GenUI 的「原子」单元——粒度比按钮大，比页面小</div>
+        <span class="comp-badge badge-green">替代传统原子组件</span>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin-bottom:20px;font-size:12.5px;color:var(--text-muted);line-height:1.8;">
+      GenUI 里确实存在类似「原子」的东西，但粒度比按钮大、比页面小。这一层对应本文档的 5 个核心组件（C1-C5）。每个 Pattern 内部的按钮、输入框直接<strong style="color:var(--text);">复用现有基础组件库</strong>（Ant Design 或公司已有库），GenUI 只负责<strong style="color:var(--amber);">语义编排</strong>。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+      <div style="background:var(--bg-3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">传统原子组件</div>
+        <div style="font-family:var(--mono);font-size:12px;line-height:2;color:var(--text-muted);">
+          Button<br>Select<br>Input<br>Checkbox<br>Radio
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text-muted);border-top:1px solid var(--border-soft);padding-top:8px;">粒度：单个交互元素</div>
+      </div>
+      <div style="background:var(--bg-3);border:1px solid var(--amber-dim);border-radius:6px;padding:14px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;">GenUI Pattern 层</div>
+        <div style="font-family:var(--mono);font-size:12px;line-height:2;color:var(--text);">
+          ChoiceGroup <span style="color:var(--text-muted);font-size:11px;">← C1</span><br>
+          ConfirmGate <span style="color:var(--text-muted);font-size:11px;">← C3</span><br>
+          ReviewBlock <span style="color:var(--text-muted);font-size:11px;">← C4</span><br>
+          QueryAnchor <span style="color:var(--text-muted);font-size:11px;">← C5</span><br>
+          DataCollector <span style="color:var(--text-muted);font-size:11px;">← C2</span>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--amber);border-top:1px solid var(--border-soft);padding-top:8px;">粒度：完整交互任务单元</div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">层次关系</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">GenUI Pattern 站在基础组件之上</div>
+          <div class="spec-card-text">C1-C5 内部仍然使用按钮、输入框、选择器——但这些是渲染底层，由工程实现。设计师只需定义 Pattern 的语义和结构，不需要重做按钮的视觉规范。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">Pattern 不是组合，是封装</div>
+          <div class="spec-card-text">传统设计系统「堆积木」式组合原子组件。GenUI Pattern 是完整的语义单元，内部结构由 AI 意图决定，不是设计师手动拼装的。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sep"></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- LAYER 3: FALLBACK CONTRACT -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="comp-section" id="layer3">
+    <div class="comp-header">
+      <div class="comp-num" style="color:var(--blue);">L3</div>
+      <div>
+        <div class="comp-title">降级约定 · Fallback Contract</div>
+        <div class="comp-subtitle">GenUI 设计系统独有层 · 传统组件库完全没有</div>
+        <span class="comp-badge badge-blue">架构层约束</span>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin-bottom:20px;font-size:12.5px;color:var(--text-muted);line-height:1.8;">
+      当 AI 输出不确定或渲染失败时，应该 fallback 到什么——这是传统组件库<strong style="color:var(--text);">完全没有的一层</strong>。如果不在设计系统层面定义清楚，开发会自行决策，体验一致性将会崩溃。
+    </div>
+
+    <div class="contract">
+      <div class="contract-head">各 Pattern 的 Fallback 约定（必须在设计系统中定义）</div>
+      <div class="contract-row">
+        <div class="cr-key">ChoiceGroup<br><span style="font-size:10px;color:var(--text-muted);">C1</span></div>
+        <div class="cr-val">
+          <span class="type-red">渲染失败</span> → 纯文字列表 + 文本输入框<br>
+          <span style="color:var(--amber);">options 为空</span> → 提示「AI 无法生成选项，请直接输入你的决策」<br>
+          <span class="type-green">选项 &gt; 5 个</span> → 自动切换为搜索选择器
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">DataCollector<br><span style="font-size:10px;color:var(--text-muted);">C2</span></div>
+        <div class="cr-val">
+          <span class="type-red">渲染失败</span> → 纯文本输入框（让用户自由描述）<br>
+          <span style="color:var(--amber);">字段 &gt; 10 个</span> → 分步骤展示，每步 &lt; 5 个字段<br>
+          <span class="type-green">AI 置信度低</span> → 字段留空 + 橙色警示
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">ConfirmGate<br><span style="font-size:10px;color:var(--text-muted);">C3</span></div>
+        <div class="cr-val">
+          <span class="type-red">渲染失败</span> → 纯文字「此操作不可逆，请确认」+ 延迟 3 秒执行<br>
+          <span class="highlight">⚠ critical 级别不允许静默降级</span>，必须阻断执行
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">ReviewBlock<br><span style="font-size:10px;color:var(--text-muted);">C4</span></div>
+        <div class="cr-val">
+          <span class="type-red">渲染失败</span> → 代码块 + 纯文字「是否执行？」+ 确认/取消按钮<br>
+          <span style="color:var(--amber);">diff 不可用</span> → 展示完整代码，移除 diff 视图
+        </div>
+      </div>
+      <div class="contract-row">
+        <div class="cr-key">QueryAnchor<br><span style="font-size:10px;color:var(--text-muted);">C5</span></div>
+        <div class="cr-val">
+          <span class="type-red">图表失败</span> → 降级为数据表格展示<br>
+          <span style="color:var(--amber);">数据 &gt; 500 点</span> → 自动聚合后再渲染
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <div class="spec-title">为什么这层比 Pattern 更重要</div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-card-title">一致性的最后防线</div>
+          <div class="spec-card-text">AI 的输出天然不确定，边界情况远多于传统前端。没有 Fallback Contract，每个工程师面对异常时会做出不同决策，导致体验碎片化。设计系统必须提前规定每种失败的降级策略。</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-card-title">安全边界，不只是 UI 问题</div>
+          <div class="spec-card-text">C3 的降级规则涉及「不可逆操作是否被阻断」——这已经不是 UI 设计问题，而是安全约束。设计系统在这里扮演的角色是制定<strong>架构层合约</strong>，而不只是视觉规范。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<script>
+  // Sidebar scroll
+  function scrollTo(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+  }
+
+  // ── C1: Decision Card ──
+  let c1Selected = null;
+  function selectChoice(comp, idx) {
+    const items = document.querySelectorAll('#c1-choices .choice-item');
+    items.forEach((item, i) => item.classList.toggle('selected', i === idx));
+    c1Selected = idx;
+  }
+  function confirmC1() {
+    if (c1Selected === null) { alert('请先选择一项'); return; }
+    const labels = ['CRM 系统数据', '财务系统数据', '两套数据对比方案'];
+    const texts = [
+      '好的，我将使用 CRM 系统数据（732 条记录）生成报告，正在处理中……',
+      '明白，使用财务系统已对账数据（719 条记录）生成报告，正在处理……',
+      '收到，我将同时生成两份报告并加入差异对比分析，稍等片刻……'
+    ];
+    showResponse('c1', texts[c1Selected]);
+  }
+  function skipC1() { showResponse('c1', '好的，我将按推荐项使用 CRM 系统数据继续生成报告。'); }
+
+  // ── C3: Risk Confirm ──
+  function checkConfirm() {
+    const val = document.getElementById('c3-input').value;
+    const btn = document.getElementById('c3-confirm-btn');
+    btn.disabled = val.trim() !== 'DELETE CONFIRM';
+  }
+  function executeDelete() {
+    document.getElementById('c3-input').disabled = true;
+    document.getElementById('c3-confirm-btn').disabled = true;
+    showResponse('c3', '✅ 确认词验证通过，正在执行删除操作……预计需要 2-3 分钟，完成后将通知你。');
+  }
+  function cancelDelete() {
+    showResponse('c3', '已取消删除操作。如果你想先做数据备份，我可以帮你生成备份脚本。');
+  }
+
+  // ── C4: SQL Review ──
+  function approveSQL() { showResponse('c4', '✅ SQL 已批准执行，正在查询数据库……查询完成，共返回 3,214 行，已生成报告。'); }
+  function requestChange() { showResponse('c4', '好的，请告诉我需要修改哪里？比如时间范围、过滤条件或排序方式。'); }
+  function rejectSQL() { showResponse('c4', '已拒绝执行。请告诉我你的需求，我重新生成一版 SQL。'); }
+  function toggleEdit() {
+    const el = document.getElementById('sql-display');
+    el.contentEditable = el.contentEditable === 'true' ? 'false' : 'true';
+    el.style.borderTop = el.contentEditable === 'true' ? '1px solid var(--amber-dim)' : '';
+    el.focus();
+  }
+
+  // ── C5: Chart ──
+  const chartData = [
+    { label: '1月W1', value: 82 }, { label: '1月W2', value: 91 }, { label: '1月W3', value: 78 }, { label: '1月W4', value: 95 },
+    { label: '2月W1', value: 102 }, { label: '2月W2', value: 88 }, { label: '2月W3', value: 110 }, { label: '2月W4', value: 97 },
+    { label: '3月W1', value: 118 }, { label: '3月W2', value: 71 }, { label: '3月W3', value: 105 }, { label: '3月W4', value: 124 }
+  ];
+  const colors = [
+    '#4a90d9','#4a90d9','#4a90d9','#4a90d9',
+    '#4a90d9','#4a90d9','#4a90d9','#4a90d9',
+    '#4a90d9','#c0392b','#4a90d9','#4a90d9'
+  ];
+  let selectedBars = new Set();
+  const maxVal = Math.max(...chartData.map(d => d.value));
+
+  function renderChart() {
+    const container = document.getElementById('chart-bars');
+    container.innerHTML = '';
+    chartData.forEach((d, i) => {
+      const pct = (d.value / maxVal) * 100;
+      const isAnomaly = i === 9;
+      const group = document.createElement('div');
+      group.className = 'bar-group';
+      group.innerHTML = `
+        <div class="bar-wrap">
+          <div class="bar${selectedBars.has(i) ? ' selected' : ''}"
+               style="height:${pct}%; background:${selectedBars.has(i) ? 'var(--amber)' : (isAnomaly ? 'var(--red-dim)' : 'var(--blue-dim)')};
+                      min-height:4px;"
+               onclick="toggleBar(${i})">
+          </div>
+        </div>
+        <div class="bar-val">${d.value}</div>
+        <div class="bar-label">${d.label.replace('月','月\n')}</div>`;
+      container.appendChild(group);
+    });
+    updateSelection();
+  }
+
+  function toggleBar(i) {
+    selectedBars.has(i) ? selectedBars.delete(i) : selectedBars.add(i);
+    renderChart();
+  }
+
+  function updateSelection() {
+    const count = selectedBars.size;
+    const hint = document.getElementById('chart-hint');
+    const footer = document.getElementById('chart-footer');
+    hint.classList.toggle('visible', count > 0);
+    footer.style.display = count > 0 ? 'flex' : 'none';
+    if (count > 0) {
+      document.getElementById('chart-selected-count').textContent = count;
+      const avg = Math.round([...selectedBars].reduce((s, i) => s + chartData[i].value, 0) / count);
+      document.getElementById('chart-avg').textContent = avg;
+    }
+  }
+
+  function drillDown() {
+    const labels = [...selectedBars].map(i => chartData[i].label).join('、');
+    showResponse('c5', `正在深入分析 ${labels} 的数据……从渠道维度来看，3月W2 下跌主要来自线上直销渠道 (-38%)，线下渠道基本持平。是否需要进一步拆分渠道？`);
+  }
+  function compareData() {
+    showResponse('c5', '正在生成与 Q4 2025 同周期对比图……');
+  }
+  function clearSelection() {
+    selectedBars.clear();
+    renderChart();
+  }
+
+  // ── Utils ──
+  function showResponse(comp, text) {
+    const el = document.getElementById(`${comp}-response`);
+    const textEl = document.getElementById(`${comp}-response-text`);
+    if (el && textEl) {
+      textEl.textContent = text;
+      el.style.display = 'flex';
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  // Init
+  renderChart();
+</script>
+</body>
+</html>
